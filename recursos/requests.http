@@ -1,4 +1,4 @@
-lea
+
 #criar o projeto
 POST http://localhost:3000/projeto/proj
 ###
@@ -7,22 +7,31 @@ POST http://localhost:3000/projeto/proj
 GET  http://localhost:3000/lista
 ### 
 
-#configurar um endpoint
-PUT http://localhost:3000/config/proj/endpoint
 
-[
+#configurar um endpoint
+POST http://localhost:3000/config/proj/endpoint
+###
+
+
+#atualizar um endpoint
+PUT http://localhost:3000/config/proj/endpoiint
+
+[   
     ["resposta", {
-        "status" : "201",
-        "headers" : [
-            ["Content-Type", "text/plain; charset=utf-8"]
-        ],
-        "body" : "@2 + 2"
+        "body" : {
+            "corpafsdasdffsdao" : "@req.corpo",
+            "parfdasdsafadfsam" : "@req.params.coisa",
+            "heafasdfasdder": "@req.headers.Coisa"
+        }
     }]
 ]
 ###
 
 #acessar o endpoint
-GET http://localhost:3000/live/proj/endpoint
+GET http://localhost:3000/live/proj/endpoint?coisa=parametro
+Coisa: lol
+
+eu aceito os termos
 
 
 
@@ -32,23 +41,24 @@ GET http://localhost:3000/live/proj/endpoint
 
 ###
 
-GET http://localhost:3000/resposta/
-Content-Type: application/json
 
-[
-    ["@nome = 'case'", {
-        "case": [
-            ["resposta", {
-                "status": "201",
-                "headers": [
-                    ["Set-Cookie", "cookie1"],
-                    ["Set-Cookie", "cookie2"]
-                ],
-                "body": {
-                    "4" : "fdsa"
-                }
-            }]
+PUT http://localhost:3000/config/proj/endpoint
+
+[   
+    ["@resposta = 'metodo nao permitido!'"],
+    ["@req.metodo", {
+        "GET" : [
+            ["@resposta = 'se fode!'"]
+        ],
+        "POST" : [
+            ["@resposta = 'se fode MAIS AINDA!'"]
         ]
+    }],
+    ["resposta", {
+        "status" : "200",
+        "headers" : [
+            ["Content-Type", "text/plain; charset=utf-8"]
+        ],
+        "body" : "@maiusculo resposta"
     }]
 ]
-

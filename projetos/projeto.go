@@ -58,7 +58,6 @@ func Novo_projeto(nome string) error {
 	return nil
 }
 
-
 func Editar_endpoint(projeto string, lugar string, regras string) error {
 	lista, _ := projetos[projeto]
 

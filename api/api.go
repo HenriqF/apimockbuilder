@@ -17,6 +17,33 @@ func get_corpo_string(c *gin.Context) string {
 	return string(corpo_bytes)
 }
 
+func injetar_variaveis_ambiente(c *gin.Context, ambiente map[string]ops.Valor) (t_ambiente, error) {
+	metodo := c.Request.Method
+
+	ambiente["req.metodo"] = ops.Novo_valor_string(metodo)
+	parametros := c.Request.URL.Query()
+	for chave, valor := range parametros {
+		if len(valor) == 0 {
+			ambiente["req.params."+chave] = ops.Novo_valor_nil()
+		} else {
+			ambiente["req.params."+chave] = ops.Novo_valor_string(valor[0])
+		}
+	}
+
+	headers := c.Request.Header
+	for chave, valor := range headers {
+		if len(valor) == 0 {
+			ambiente["req.headers."+chave] = ops.Novo_valor_nil()
+		} else {
+			ambiente["req.headers."+chave] = ops.Novo_valor_string(valor[0])
+		}
+	}
+
+	ambiente["req.corpo"] = ops.Novo_valor_string(get_corpo_string(c))
+
+	return ambiente, nil
+}
+
 //----
 
 func responder(resposta Resposta, c *gin.Context) {
@@ -152,6 +179,12 @@ func config_projetos(eng *gin.Engine) {
 		}
 
 		ambiente := make(map[string]ops.Valor)
+		ambiente, err = injetar_variaveis_ambiente(c, ambiente)
+		if err != nil {
+			c.String(http.StatusBadRequest, "Endpoint mal configurado: "+err.Error())
+			return
+		}
+
 		_, resposta, err := Executar_regras(regras, ambiente)
 		if err != nil {
 			c.String(http.StatusBadRequest, "Endpoint mal configurado: "+err.Error())

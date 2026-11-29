@@ -36,6 +36,18 @@ func Novo_valor_nil() Valor {
 	}
 }
 
+func Novo_valor_infer(v any) Valor {
+	switch v := v.(type) {
+	case float64:
+		return Novo_valor_numero(v)
+	case string:
+		return Novo_valor_string(v)
+	default:
+		return Novo_valor_nil()
+	}
+
+}
+
 func (valor *Valor) Valor_para_string() string {
 	switch valor.Tipo {
 	case Tipo_numero:
