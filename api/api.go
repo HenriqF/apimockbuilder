@@ -150,10 +150,17 @@ func config_projetos(eng *gin.Engine) {
 			c.String(http.StatusOK, err.Error())
 			return
 		}
-		fmt.Println(regras)
+
+		ambiente := make(map[string]ops.Valor)
+		_, resposta, err := Executar_regras(regras, ambiente)
+		if err != nil {
+			c.String(http.StatusBadRequest, "Endpoint mal configurado: "+err.Error())
+			return
+		}
+		responder(resposta, c)
 
 		//no futuro, listar endpoints disponiveis do projeto.
-		c.String(http.StatusOK, "projeto funcionando: [ "+endpoint+" ]")
+		//c.String(http.StatusOK, "projeto funcionando: [ "+endpoint+" ]")
 	})
 }
 
