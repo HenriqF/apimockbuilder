@@ -18,6 +18,12 @@ type Resposta struct {
 type t_ambiente map[string]ops.Valor
 type t_casos map[string]any
 
+/*
+	MELHOR LISTA DE AFAZERES JAMAIS INVENTADA...:
+
+	- RESOLVER RECURSIVAMENTE "body" COM UMA NOVA FUNCAO EM executar_resposta!!!!!!!!!!
+*/
+
 func executar_resposta(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta, error) {
 	if len(bloco) == 1 {
 		return ambiente, Resposta{Status: 200, valida: true}, nil

@@ -121,14 +121,14 @@ func config_projetos(eng *gin.Engine) {
 			return
 		}
 
-		if c.Request.Method != "POST" {
-			err = projetos.Novo_endpoint(projeto, endpoint, corpo)
+		if c.Request.Method == "POST" {
+			err = projetos.Criar_endpoint(projeto, endpoint, corpo)
 		} else {
-			err = projetos.Mudar_endpoint(projeto, endpoint, corpo)
+			err = projetos.Editar_endpoint(projeto, endpoint, corpo)
 		}
 
 		if err != nil {
-			c.String(http.StatusInternalServerError, "deu ruim criando endpoint...")
+			c.String(http.StatusInternalServerError, err.Error())
 			return
 		}
 
@@ -145,11 +145,12 @@ func config_projetos(eng *gin.Engine) {
 		projeto := c.Param("projeto")
 		endpoint := c.Param("endpoint")
 
-		err := projetos.Get_projeto(projeto)
+		regras, err := projetos.Get_projeto_endpoint(projeto, endpoint)
 		if err != nil {
-			c.String(http.StatusOK, "projeto ainda nao existe..")
+			c.String(http.StatusOK, err.Error())
 			return
 		}
+		fmt.Println(regras)
 
 		//no futuro, listar endpoints disponiveis do projeto.
 		c.String(http.StatusOK, "projeto funcionando: [ "+endpoint+" ]")

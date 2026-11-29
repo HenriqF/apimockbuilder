@@ -1,43 +1,27 @@
-POST http://localhost:3000/projeto/wow
+
+#criar o projeto
+POST http://localhost:3000/projeto/proj
 ###
+
+#listar todos os projetos
 GET  http://localhost:3000/lista
 ### 
-GET http://localhost:3000/live/wow/fdas/fasdf
-Content-Type: application/json
+
+#configurar um endpoint
+PUT http://localhost:3000/config/proj/endpoint
 
 [
-    ["nome = 20"],
-    ["nome > 20", {
-        "sim" : ["resposta", {
-                    "status": 200,
-                    "body": {
-                        "mensagem" : ""
-                    }
-                }], 
-        "nao" : ["resposta", {
-                    "status": 200,
-                    "headers": {
-                        "Content-Type": "text/plain"
-                    },
-                    "body": "FALSO!!!"
-                }] 
+    ["resposta", {
+        "status" : "401"
     }]
 ]
-
 ###
 
-POST http://localhost:3000/config/wow/fdasf
+#acessar o endpoint
+GET http://localhost:3000/live/proj/endpoint
 
-{
-    "regra" : "sim"
-}
-###
 
-PUT http://localhost:3000/config/wow/fdasf
 
-{
-    "regra" : "sim"
-}
 
 
 
