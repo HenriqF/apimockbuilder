@@ -17,7 +17,57 @@ func get_corpo_string(c *gin.Context) string {
 	return string(corpo_bytes)
 }
 
+func injetar_variaveis_ambiente(c *gin.Context, ambiente map[string]ops.Valor) (t_ambiente, error) {
+	metodo := c.Request.Method
+
+	ambiente["req.metodo"] = ops.Novo_valor_string(metodo)
+	parametros := c.Request.URL.Query()
+	for chave, valor := range parametros {
+		if len(valor) == 0 {
+			ambiente["req.params."+chave] = ops.Novo_valor_nil()
+		} else {
+			ambiente["req.params."+chave] = ops.Novo_valor_string(valor[0])
+		}
+	}
+
+	headers := c.Request.Header
+	for chave, valor := range headers {
+		if len(valor) == 0 {
+			ambiente["req.headers."+chave] = ops.Novo_valor_nil()
+		} else {
+			ambiente["req.headers."+chave] = ops.Novo_valor_string(valor[0])
+		}
+	}
+
+	ambiente["req.corpo"] = ops.Novo_valor_string(get_corpo_string(c))
+
+	return ambiente, nil
+}
+
 //----
+
+func responder(resposta Resposta, c *gin.Context) {
+
+	header := c.Writer.Header()
+	for header_key, header_vals := range resposta.Headers {
+		for _, val := range header_vals {
+			header.Add(header_key, val)
+		}
+	}
+
+	if resposta.Corpo == nil {
+		c.Status(int(resposta.Status))
+		return
+	}
+
+	if corpo_string, ok := resposta.Corpo.(string); ok {
+		c.String(int(resposta.Status), corpo_string)
+		return
+	}
+
+	c.JSON(int(resposta.Status), resposta.Corpo)
+
+}
 
 func config_debug(eng *gin.Engine) {
 	eng.Any("/teste/*resto", func(c *gin.Context) {
@@ -47,14 +97,14 @@ func config_debug(eng *gin.Engine) {
 		corpo := get_corpo_string(c)
 		ambiente := make(map[string]ops.Valor)
 
-		ambiente_ret, _, err := Executar_regras(corpo, ambiente)
+		_, resposta, err := Executar_regras(corpo, ambiente)
 		if err != nil {
 			c.String(http.StatusBadRequest, "Corpo podre")
 			return
 		}
-		fmt.Println(ambiente_ret)
+		responder(resposta, c)
 
-		c.String(200, "tudokeuteconto.")
+		fmt.Println("COISAS")
 	})
 }
 
@@ -98,14 +148,14 @@ func config_projetos(eng *gin.Engine) {
 			return
 		}
 
-		if c.Request.Method != "POST" {
-			err = projetos.Novo_endpoint(projeto, endpoint, corpo)
+		if c.Request.Method == "POST" {
+			err = projetos.Criar_endpoint(projeto, endpoint, corpo)
 		} else {
-			err = projetos.Mudar_endpoint(projeto, endpoint, corpo)
+			err = projetos.Editar_endpoint(projeto, endpoint, corpo)
 		}
 
 		if err != nil {
-			c.String(http.StatusInternalServerError, "deu ruim criando endpoint...")
+			c.String(http.StatusInternalServerError, err.Error())
 			return
 		}
 
@@ -122,14 +172,28 @@ func config_projetos(eng *gin.Engine) {
 		projeto := c.Param("projeto")
 		endpoint := c.Param("endpoint")
 
-		err := projetos.Get_projeto(projeto)
+		regras, err := projetos.Get_projeto_endpoint(projeto, endpoint)
 		if err != nil {
-			c.String(http.StatusOK, "projeto ainda nao existe..")
+			c.String(http.StatusOK, err.Error())
 			return
 		}
 
+		ambiente := make(map[string]ops.Valor)
+		ambiente, err = injetar_variaveis_ambiente(c, ambiente)
+		if err != nil {
+			c.String(http.StatusBadRequest, "Endpoint mal configurado: "+err.Error())
+			return
+		}
+
+		_, resposta, err := Executar_regras(regras, ambiente)
+		if err != nil {
+			c.String(http.StatusBadRequest, "Endpoint mal configurado: "+err.Error())
+			return
+		}
+		responder(resposta, c)
+
 		//no futuro, listar endpoints disponiveis do projeto.
-		c.String(http.StatusOK, "projeto funcionando: [ "+endpoint+" ]")
+		//c.String(http.StatusOK, "projeto funcionando: [ "+endpoint+" ]")
 	})
 }
 

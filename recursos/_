@@ -1,142 +1,48 @@
-Endpoints:
- x  GET  /health
- x  GET  /lista
-
- x  POST /projeto/<PROJETO>               -> registra novo projeto
- x  POST /config/<PROJETO>/endpoint...    -> registra novo endpoint no projeto
- x  PUT  /config/<PROJETO>/endpoint...    -> update configuracao JSON do endpoint
-
- x  METODO /live/<PROJETO>/endpoint...    -> processa o que foi mandado com a configuracao e retorna
-
-
-Visao geral:
-
-    Projeto contem endpoints, endpoints contem regras.
-
-    struct projeto:
-        nome
-        endpoints
-
-    struct endpoints:
-        nome
-        lista_regras
-
-    struct regra:
-        ...
-
-
-Blocos JSON:
-              
-["expressao"]
-["expressao", {"sim":"", "nao":""}]
-["resposta", 
-    {
-        "status": 200,
-        "headers": {},
-        "body": {}
-    }
-]
-
-[
-    ["nome = valor"],
-    ["nome == 'amazing'", 
-        [
-            ["resposta", {
-                "status": "200",
-                "headers": {
-                    "Content-Type": "application/json"
-                },
-                "body": {
-                    "mensagem" : ["nome"]
-                }
-            }]
-        ],
-        []
-    ]
-]
-
-String ops.:
 
     Variaveis:
         req.metodo          (GET / POST / PUT / DELETE / PATCH)
-        req.path            (/projeto/porraloca)
-        req.param.<nome>    (/busca?q=ola), <nome> = q
+        req.params.<nome>   (/busca?q=ola), <nome> = q
         req.header.<header> (Content-Type: ....),req.header.Content-Type
         req.corpo           (corpo da requisicao)
+
     
 
     Operadores:
 
-        Especifico de número:
+        2 + 3               | 5
+        "alpha" + " beta"   | "alpha beta"
 
-            1 - 1 | 0
-            1 / 1 | 1
-            1 * 1 | 1
+        5 - 2               | 3
 
-        Ambos:
+        2 * 3               | 6
+        "coisa" * 2         | "coisacoisa"
 
-            + == != =
+        6 / 2               | 3
 
-        Especifico de string:
+        -5                  | -5
 
-            "COISA" minusculo  |  "coisa"
-            "coisa" maiusculo  |  "COISA"
-            corte "  coisa  "  |  "coisa"
+        x = 10              | declara x como sendo 10, resulta em 10
 
-            "coisa" contem "isa"             | 1
-            "alpha" inicia "alpha channel"   | 1
-            "beta" finaliza "coisa de beta"  | 1
 
-            DESEJAVEIS:
-            substring
-            replace
-            regex match?
+        2 == 2              | 1
+        2 == 3              | 0
+        2 == "coisa"        | 0
+
+        2 != 3              | 1
+        2 != 2              | 0
+        2 != "coisa"        | 1
+
+        3 > 2               | 1
+        2 < 3               | 1
+        3 >= 3              | 1
+        2 <= 3              | 1
+
+
+        minusculo "COISA"               | "coisa"
+        maiusculo "coisa"               | "COISA"
+        corte "  coisa  "               | "coisa"
+
+        "coisa" contem "isa"            | 1
+        "alpha" inicia "alpha beta"     | 1
+        "beta" finaliza "alpha beta"    | 1
         
-
-
-
-
-	operacao := `[
-		["@nome = 20"],
-		["@nome > 20", {
-			"s" : ["resposta", {
-						"status": 200,
-						"body": {
-							"mensagem" : "@nome"
-						}
-					}], 
-			"n" : ["resposta", {
-						"status": 200,
-						"headers": {
-							"Content-Type": "text/plain"
-						},
-						"body": "FALSO!!!"
-					}] 
-		}]
-	]`
-
-
-
-
-
-
-    ["resposta", {
-        "status": 200, "headers": {}, "body": "FALSO!!!"
-    }] 
-
-
-    ["resposta",
-        {
-            "status": 418,
-            "headers": {
-                        "content-type": "application/json; charset=utf-8",
-                        "x-verdict": "FALSO!!!",
-                        "cache-control": "no-store"
-                       },
-            "body": {
-                        "valido": false,
-                        "motivo": "FALSO!!!",
-                        "detalhes": "A afirmação foi rejeitada pela banca do café."
-                    }
-        }
-    ]
