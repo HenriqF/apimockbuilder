@@ -18,7 +18,7 @@ WORKDIR /apimockbuilder
 COPY --from=comp /apimockbuilder/mocker .
 COPY .versao .
 
-EXPOSE 7000
+EXPOSE 6767
 
 CMD ["./mocker"]
 
