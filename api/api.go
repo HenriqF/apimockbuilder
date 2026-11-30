@@ -9,6 +9,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+var versao string = "0.0.0"
+
 func get_corpo_string(c *gin.Context) string {
 	corpo_bytes, err := c.GetRawData()
 	if err != nil {
@@ -114,7 +116,10 @@ func config_triviais(eng *gin.Engine) {
 	})
 
 	eng.GET("/health", func(c *gin.Context) {
-		c.String(http.StatusOK, "tudo ok")
+		c.JSON(http.StatusOK, gin.H{
+			"status": "tudo ok",
+			"versao": versao,
+		})
 	})
 }
 
@@ -197,12 +202,13 @@ func config_projetos(eng *gin.Engine) {
 	})
 }
 
-func Start() {
+func Start(appv string) {
+	versao = appv
 	eng := gin.Default()
 
 	config_debug(eng)
 	config_triviais(eng)
 	config_projetos(eng)
 
-	eng.Run(":3000")
+	eng.Run(":6767")
 }

@@ -1,5 +1,5 @@
 
-GET http://localhost:3000/resposta/
+GET http://localhost:6969/resposta/
 Content-Type: application/json
 
 [
