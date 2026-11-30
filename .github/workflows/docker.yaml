@@ -2,9 +2,10 @@
 name: criar e publicar imagem docker
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Testes unitarios"]
+    types: [completed]
     branches: [main, feature/docker]
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,6 +24,12 @@ jobs:
           VERSION=$(cat .versao)
           echo "versao=$VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Coletar meu nome e reduzir ele a letras minusculas
+        id: nome
+        run: | 
+          NOME=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          echo "nomeminusculo=$NOME" >> "$GITHUB_OUTPUT"
+
       - name: login ghcr
         uses: docker/login-action@v3
         with:
@@ -36,5 +43,5 @@ jobs:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/apimockbuilder:${{ steps.version.outputs.versao }}
-            ghcr.io/${{ github.repository_owner }}/apimockbuilder:latest
+            ghcr.io/${{ steps.nome.outputs.nomeminusculo }}/apimockbuilder:${{ steps.version.outputs.versao }}
+            ghcr.io/${{ steps.nome.outputs.nomeminusculo }}/apimockbuilder:latest
