@@ -1,18 +1,32 @@
 
-name: criar e publicar imagem docker
+name: testar app e criar imagem docker
 
 on:
-  workflow_run:
-    workflows: ["Testes unitarios"]
-    types: [completed]
-    branches: [main, feature/docker]
+  push:
+    branches: [feature/docker, main]
 
 permissions:
   contents: read
   packages: write
 
 jobs:
+  testes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+      - name: Pegar dependencias
+        run: go get .
+      - name: Testes unitarios
+        run: go test -v ./...
+
+
   docker:
+    needs: testes
     runs-on: ubuntu-latest
 
     steps:
