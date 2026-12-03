@@ -2,6 +2,8 @@ package main
 
 import (
 	"apimockbuilder/api"
+	ops "apimockbuilder/operacoes"
+	"fmt"
 	"log"
 	"log/slog"
 	"os"
@@ -27,5 +29,15 @@ func main() {
 	}))
 	slog.SetDefault(logger)
 
-	api.Start(get_ver())
+	operacao := `[
+		["resposta", {
+			"status": "@200",
+			"body": "@ maiusculo 2"
+			}]
+	]`
+	ambiente := make(map[string]ops.Valor)
+	_, resposta := api.Executar_regras(operacao, ambiente)
+	fmt.Println(resposta)
+
+	// api.Start(get_ver())
 }

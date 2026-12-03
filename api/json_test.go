@@ -109,7 +109,6 @@ func Test_interpretacao_de_status_em_acao_resposta_funciona(t *testing.T) {
 
 		_, resposta := Executar_regras(operacao, ambiente)
 		if resposta.Status != caso {
-			t.Errorf("%v", resposta.Corpo)
 			t.Errorf("Valor errado retornado: %v, esperado: %v... %v", resposta.Status, caso, resposta.Corpo)
 		}
 	}

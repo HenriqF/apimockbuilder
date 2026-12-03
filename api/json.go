@@ -4,6 +4,7 @@ import (
 	ops "apimockbuilder/operacoes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 
 	"github.com/bytedance/gopkg/util/logger"
@@ -26,28 +27,32 @@ type t_casos map[string]any
 	- RESOLVER RECURSIVAMENTE "body" COM UMA NOVA FUNCAO EM executar_resposta!!!!!!!!!!
 */
 
-func executar_resposta(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta) {
+func executar_resposta(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta, error) {
 	if len(bloco) == 1 {
-		return ambiente, Resposta{Status: 200, valida: true}
+		return ambiente, Resposta{Status: 200, valida: true}, nil
 	}
 
 	resposta := Resposta{}
 	resposta.valida = true
-
 	informacao := bloco[1].(map[string]any)
+	novo_ambiente := ambiente
 
 	status_string, existe := informacao["status"].(string)
 	if existe {
-		valor, ambiente_r, err := avaliar_expressao(status_string, ambiente)
-		if err == nil {
-			if valor.Tipo == ops.Tipo_numero {
-				ambiente = ambiente_r
-				resposta.Status = valor.Valor.(float64)
-			}
-			if valor.Tipo == ops.Tipo_string {
-				if conv, err := strconv.Atoi(valor.Valor.(string)); err == nil {
-					resposta.Status = float64(conv)
-				}
+		valor, ambiente_r, err := avaliar_expressao(status_string, novo_ambiente)
+		if err != nil {
+			return ambiente, Resposta{}, err
+		}
+		if valor.Tipo == ops.Tipo_numero {
+			novo_ambiente = ambiente_r
+			resposta.Status = valor.Valor.(float64)
+		}
+		if valor.Tipo == ops.Tipo_string {
+			conv, err := strconv.Atoi(valor.Valor.(string))
+			if err == nil {
+				resposta.Status = float64(conv)
+			} else {
+				return ambiente, Resposta{}, fmt.Errorf("O campo status deve ser numérico mas é (%v)", valor.Valor)
 			}
 		}
 
@@ -66,13 +71,13 @@ func executar_resposta(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta) 
 				continue
 			}
 
-			chave_resposta, ambiente_r, err := avaliar_expressao(chave, ambiente)
+			chave_resposta, ambiente_r, err := avaliar_expressao(chave, novo_ambiente)
 			if err != nil {
-				continue
+				return ambiente, Resposta{}, err
 			}
 			valor_resposta, ambiente_r, err := avaliar_expressao(valor, ambiente_r)
 			if err != nil {
-				continue
+				return ambiente, Resposta{}, err
 			}
 			chave = chave_resposta.Valor_para_string()
 			valor = valor_resposta.Valor_para_string()
@@ -96,43 +101,43 @@ func executar_resposta(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta) 
 					continue
 				}
 
-				res_key, ambiente_r, err := avaliar_expressao(key, ambiente)
+				res_key, ambiente_r, err := avaliar_expressao(key, novo_ambiente)
 				if err != nil {
-					continue
+					return ambiente, Resposta{}, err
 				}
-				ambiente = ambiente_r
+				novo_ambiente = ambiente_r
 
-				res_val, ambiente_r, err := avaliar_expressao(value.(string), ambiente)
+				res_val, ambiente_r, err := avaliar_expressao(value.(string), novo_ambiente)
 				if err != nil {
-					continue
+					return ambiente, Resposta{}, err
 				}
-				ambiente = ambiente_r
+				novo_ambiente = ambiente_r
 
 				corpo_processado.(map[string]any)[res_key.Valor_para_string()] = res_val.Valor
 			}
 
 		}
 		if conteudo, ok := corpo.(string); ok {
-			res, ambiente_r, err := avaliar_expressao(conteudo, ambiente)
-			if err == nil {
-				ambiente = ambiente_r
-				corpo_processado = res.Valor
+			res, ambiente_r, err := avaliar_expressao(conteudo, novo_ambiente)
+			if err != nil {
+				return ambiente, Resposta{}, err
 			}
+			novo_ambiente = ambiente_r
+			corpo_processado = res.Valor
 		}
 
 		resposta.Corpo = corpo_processado
 	}
 
 	// fmt.Println(resposta)
-	return ambiente, resposta
+	return novo_ambiente, resposta, nil
 }
 
 func executar_acao(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta, error) {
 	acao := bloco[0].(string)
 
 	if acao == "resposta" {
-		ambiente_r, resposta := executar_resposta(bloco, ambiente)
-		return ambiente_r, resposta, nil
+		return executar_resposta(bloco, ambiente)
 	}
 
 	return ambiente, Resposta{}, nil
@@ -210,7 +215,7 @@ func executar_bloco(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta, err
 	default:
 		ambiente_r, resp, err := executar_acao(bloco, ambiente)
 		if err != nil {
-			return ambiente, Resposta{}, nil
+			return ambiente, Resposta{}, err
 		}
 		return ambiente_r, resp, nil
 	}
@@ -259,14 +264,14 @@ func Executar_regras(input string, ambiente t_ambiente) (t_ambiente, Resposta) {
 	var blocos any
 	err := json.Unmarshal([]byte(input), &blocos)
 	if err != nil {
-		logger.Error("Erro processando JSON - Executar_regras()", "erro", err)
+		logger.Error("Erro processando JSON - ", "erro", err)
 		return ambiente, Resposta{Status: 500, Corpo: "O JSON das regras está malformado..."}
 	}
 
 	ambiente_r, resp, err := processar_blocos(blocos, ambiente)
 	if err != nil {
-		logger.Error("Erro processando os blocos - Executar_regras()", "erro", err)
-		return ambiente, Resposta{Status: 500, Corpo: "Erro processando as regras..."}
+		logger.Error("Erro processando os blocos - ", "erro", err)
+		return ambiente, Resposta{Status: 500, Corpo: "Erro processando as regras...:" + err.Error()}
 	}
 
 	return ambiente_r, resp
