@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"strconv"
+
+	"github.com/bytedance/gopkg/util/logger"
 )
 
 type Resposta struct {
@@ -24,9 +26,9 @@ type t_casos map[string]any
 	- RESOLVER RECURSIVAMENTE "body" COM UMA NOVA FUNCAO EM executar_resposta!!!!!!!!!!
 */
 
-func executar_resposta(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta, error) {
+func executar_resposta(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta) {
 	if len(bloco) == 1 {
-		return ambiente, Resposta{Status: 200, valida: true}, nil
+		return ambiente, Resposta{Status: 200, valida: true}
 	}
 
 	resposta := Resposta{}
@@ -122,14 +124,15 @@ func executar_resposta(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta, 
 	}
 
 	// fmt.Println(resposta)
-	return ambiente, resposta, nil
+	return ambiente, resposta
 }
 
 func executar_acao(bloco []any, ambiente t_ambiente) (t_ambiente, Resposta, error) {
 	acao := bloco[0].(string)
 
 	if acao == "resposta" {
-		return executar_resposta(bloco, ambiente)
+		ambiente_r, resposta := executar_resposta(bloco, ambiente)
+		return ambiente_r, resposta, nil
 	}
 
 	return ambiente, Resposta{}, nil
@@ -229,7 +232,7 @@ func get_check_bloco(candidato any) []any {
 
 func processar_blocos(blocos any, ambiente t_ambiente) (t_ambiente, Resposta, error) {
 	if _, ok := blocos.([]any); !ok {
-		return ambiente, Resposta{}, errors.New("Regras malformadas")
+		return ambiente, Resposta{}, errors.New("Erro processando a estrutura das regras...")
 	}
 
 	for _, prox := range blocos.([]any) {
@@ -247,23 +250,24 @@ func processar_blocos(blocos any, ambiente t_ambiente) (t_ambiente, Resposta, er
 		if resp.valida {
 			return ambiente, resp, nil
 		}
-
 	}
 
 	return ambiente, Resposta{Status: 200}, nil
 }
 
-func Executar_regras(input string, ambiente t_ambiente) (t_ambiente, Resposta, error) {
+func Executar_regras(input string, ambiente t_ambiente) (t_ambiente, Resposta) {
 	var blocos any
 	err := json.Unmarshal([]byte(input), &blocos)
 	if err != nil {
-		return ambiente, Resposta{}, err
+		logger.Error("Erro processando JSON - Executar_regras()", "erro", err)
+		return ambiente, Resposta{Status: 500, Corpo: "O JSON das regras está malformado..."}
 	}
 
 	ambiente_r, resp, err := processar_blocos(blocos, ambiente)
 	if err != nil {
-		return ambiente, Resposta{}, err
+		logger.Error("Erro processando os blocos - Executar_regras()", "erro", err)
+		return ambiente, Resposta{Status: 500, Corpo: "Erro processando as regras..."}
 	}
 
-	return ambiente_r, resp, nil
+	return ambiente_r, resp
 }

@@ -7,7 +7,7 @@ func Executar(input string, ambiente map[string]Valor) (Valor, map[string]Valor,
 	}
 	//fmt.Println("tokens ordenados:", toks)
 
-	res, ambiente, err := executar_operacao(toks, ambiente)
+	res, ambiente, err := executar_operacao(input, toks, ambiente)
 	if err != nil {
 		return Valor{}, nil, err
 	}

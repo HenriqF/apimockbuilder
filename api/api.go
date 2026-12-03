@@ -6,20 +6,22 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/bytedance/gopkg/util/logger"
 	"github.com/gin-gonic/gin"
 )
 
-var versao string = "0.0.0"
+var versao string = "?"
 
 func get_corpo_string(c *gin.Context) string {
 	corpo_bytes, err := c.GetRawData()
 	if err != nil {
+		logger.Error("Falha pegando corpo da requisicao", "endpoint", c.Request.URL.Path, "erro", err)
 		return ""
 	}
 	return string(corpo_bytes)
 }
 
-func injetar_variaveis_ambiente(c *gin.Context, ambiente map[string]ops.Valor) (t_ambiente, error) {
+func injetar_variaveis_ambiente(c *gin.Context, ambiente map[string]ops.Valor) t_ambiente {
 	metodo := c.Request.Method
 
 	ambiente["req.metodo"] = ops.Novo_valor_string(metodo)
@@ -43,13 +45,10 @@ func injetar_variaveis_ambiente(c *gin.Context, ambiente map[string]ops.Valor) (
 
 	ambiente["req.corpo"] = ops.Novo_valor_string(get_corpo_string(c))
 
-	return ambiente, nil
+	return ambiente
 }
 
-//----
-
 func responder(resposta Resposta, c *gin.Context) {
-
 	header := c.Writer.Header()
 	for header_key, header_vals := range resposta.Headers {
 		for _, val := range header_vals {
@@ -71,19 +70,15 @@ func responder(resposta Resposta, c *gin.Context) {
 
 }
 
+//----
+
 func config_debug(eng *gin.Engine) {
-	eng.Any("/teste/*resto", func(c *gin.Context) {
+	eng.Any("/feedback/*resto", func(c *gin.Context) {
 		metodo := c.Request.Method
-		caminho := c.Param("resto") // c.Request.URL.Path
+		caminho := c.Param("resto")
 		parametro := c.Query("info")
 		header := c.GetHeader("Content-Type")
-
-		corpo_bytes, err := c.GetRawData()
-		if err != nil {
-			c.String(http.StatusBadRequest, "Corpo podre")
-			return
-		}
-		corpo := string(corpo_bytes)
+		corpo := get_corpo_string(c)
 
 		c.Header("Date", "laura")
 		c.JSON(200, gin.H{
@@ -98,12 +93,9 @@ func config_debug(eng *gin.Engine) {
 	eng.Any("/resposta/", func(c *gin.Context) {
 		corpo := get_corpo_string(c)
 		ambiente := make(map[string]ops.Valor)
+		ambiente = injetar_variaveis_ambiente(c, ambiente)
 
-		_, resposta, err := Executar_regras(corpo, ambiente)
-		if err != nil {
-			c.String(http.StatusBadRequest, "Corpo podre")
-			return
-		}
+		_, resposta := Executar_regras(corpo, ambiente)
 		responder(resposta, c)
 
 		fmt.Println("COISAS")
@@ -184,17 +176,9 @@ func config_projetos(eng *gin.Engine) {
 		}
 
 		ambiente := make(map[string]ops.Valor)
-		ambiente, err = injetar_variaveis_ambiente(c, ambiente)
-		if err != nil {
-			c.String(http.StatusBadRequest, "Endpoint mal configurado: "+err.Error())
-			return
-		}
+		ambiente = injetar_variaveis_ambiente(c, ambiente)
 
-		_, resposta, err := Executar_regras(regras, ambiente)
-		if err != nil {
-			c.String(http.StatusBadRequest, "Endpoint mal configurado: "+err.Error())
-			return
-		}
+		_, resposta := Executar_regras(regras, ambiente)
 		responder(resposta, c)
 
 		//no futuro, listar endpoints disponiveis do projeto.

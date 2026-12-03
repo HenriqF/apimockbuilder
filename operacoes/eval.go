@@ -51,13 +51,13 @@ func stack_add(t token) {
 // se o topo for um nome, nao buscamos seu valor no ambiente
 func pop_un_op_nosolve() token {
 	if len(stack) < 1 {
-		panic("operacao malformada")
+		panic("Operação malformada ... (Operador unário sem operando)")
 	}
 	return stack_pop()
 }
 func pop_un_op() token {
 	if len(stack) < 1 {
-		panic("operacao malformada")
+		panic("Operação malformada ... (Operador unário sem operando)")
 	}
 	a := stack_pop()
 
@@ -84,16 +84,14 @@ func op_somar() {
 	a, b := pop_bin_op()
 
 	switch {
-	case a.tipo != b.tipo:
-		panic("operacao malformada")
-	case a.tipo == token_numero:
+	case a.tipo == token_numero && b.tipo == token_numero:
 		stack_add(token{a.valor.(float64) + b.valor.(float64), token_numero})
 		return
-	case a.tipo == token_string:
+	case a.tipo == token_string && b.tipo == token_string:
 		stack_add(token{a.valor.(string) + b.valor.(string), token_string})
 		return
 	}
-	panic("operacao malformada")
+	panic("Operação malformada ... (soma com tipos diferentes/desconhecidos)")
 
 }
 func op_subtrair() {
@@ -104,7 +102,7 @@ func op_subtrair() {
 		stack_add(token{a.valor.(float64) - b.valor.(float64), token_numero})
 		return
 	}
-	panic("operacao malformada")
+	panic("Operação malformada ... (subtração com tipos diferentes/desconhecidos)")
 }
 func op_mult() {
 	a, b := pop_bin_op()
@@ -112,15 +110,16 @@ func op_mult() {
 	switch {
 	case a.tipo == token_numero && b.tipo == token_numero:
 		stack_add(token{a.valor.(float64) * b.valor.(float64), token_numero})
+		return
 	case a.tipo == token_string && b.tipo == token_numero:
 		resultado := a.valor.(string)
 		for i := 1; i < (int)(b.valor.(float64)); i++ {
 			resultado = resultado + a.valor.(string)
 		}
 		stack_add(token{resultado, token_string})
-	default:
-		panic("operacao malformada")
+		return
 	}
+	panic("Operação malformada ... (multiplicação com tipos diferentes/desconhecidos)")
 }
 func op_div() {
 	a, b := pop_bin_op()
@@ -130,12 +129,12 @@ func op_div() {
 		stack_add(token{a.valor.(float64) / b.valor.(float64), token_numero})
 		return
 	}
-	panic("operacao malformada")
+	panic("Operação malformada ... (divisão com tipos diferentes/desconhecidos)")
 }
 func op_umenos() {
 	a := pop_un_op()
 	if a.tipo != token_numero {
-		panic("operacao malformada")
+		panic("Operação malformada ... (negação com tipo não numérico)")
 	}
 	stack_add(token{a.valor.(float64) * -1, token_numero})
 }
@@ -143,7 +142,7 @@ func op_atribuir() {
 	a, b := pop_bin_op_atr()
 
 	if a.tipo != token_nome {
-		panic("operacao malformada")
+		panic("Operação malformada ... (atribuição para algo que não é variável)")
 	}
 
 	stack_add(b)
@@ -180,9 +179,9 @@ func op_comparacao(comparacao func(float64, float64) bool) {
 
 	switch {
 	case a.tipo != b.tipo:
-		panic("comparacao com tipos indevidos")
+		panic("Operação malformada ... (comparação com tipos diferentes)")
 	case a.tipo == token_string:
-		panic("comparacao com strings")
+		panic("Operação malformada ... (comparação sem suporte para strings)")
 	case comparacao(a.valor.(float64), b.valor.(float64)):
 		stack_add(token{float64(1), token_numero})
 	default:
@@ -205,28 +204,28 @@ func op_menorigual() {
 func op_maiusculo() {
 	a := pop_un_op()
 	if a.tipo != token_string {
-		panic("operacao malformada")
+		panic("Operação malformada ... (maiusculo suporta apenas strings)")
 	}
 	stack_add(token{strings.ToUpper(a.valor.(string)), token_string})
 }
 func op_minusculo() {
 	a := pop_un_op()
 	if a.tipo != token_string {
-		panic("operacao malformada")
+		panic("Operação malformada ... (minusculo suporta apenas strings)")
 	}
 	stack_add(token{strings.ToLower(a.valor.(string)), token_string})
 }
 func op_corte() {
 	a := pop_un_op()
 	if a.tipo != token_string {
-		panic("operacao malformada")
+		panic("Operação malformada ... (corte suporta apenas strings)")
 	}
 	stack_add(token{strings.TrimSpace(a.valor.(string)), token_string})
 }
 func op_contem() {
 	a, b := pop_bin_op()
 	if a.tipo != token_string || b.tipo != token_string {
-		panic("operacao malformada")
+		panic("Operação malformada ... (contem suporta apenas strings)")
 	}
 	if strings.Contains(a.valor.(string), b.valor.(string)) {
 		stack_add(token{float64(1), token_numero})
@@ -237,7 +236,7 @@ func op_contem() {
 func op_inicia() {
 	a, b := pop_bin_op()
 	if a.tipo != token_string || b.tipo != token_string {
-		panic("operacao malformada")
+		panic("Operação malformada ... (inicia suporta apenas strings)")
 	}
 	if strings.HasPrefix(b.valor.(string), a.valor.(string)) {
 		stack_add(token{float64(1), token_numero})
@@ -248,7 +247,7 @@ func op_inicia() {
 func op_finaliza() {
 	a, b := pop_bin_op()
 	if a.tipo != token_string || b.tipo != token_string {
-		panic("operacao malformada")
+		panic("Operação malformada ... (finaliza suporta apenas strings)")
 	}
 	if strings.HasSuffix(b.valor.(string), a.valor.(string)) {
 		stack_add(token{float64(1), token_numero})
@@ -283,12 +282,12 @@ var operacoes = map[string]func(){
 
 //----------
 
-func executar_operacao(tokens []token, amb map[string]Valor) (ret_token token, ret_amb map[string]Valor, ret_err error) {
+func executar_operacao(input string, tokens []token, amb map[string]Valor) (ret_token token, ret_amb map[string]Valor, ret_err error) {
 	defer func() {
 		if err := recover(); err != nil {
 			ret_token = token{}
 			ret_amb = ambiente
-			ret_err = fmt.Errorf("%v", err)
+			ret_err = fmt.Errorf("Expressão: '%v' criou um erro: %v", input, err)
 		}
 	}()
 	stack = stack[:0]
@@ -301,18 +300,18 @@ func executar_operacao(tokens []token, amb map[string]Valor) (ret_token token, r
 			continue
 		}
 		if len(stack) == 0 {
-			panic("operacao malformada")
+			panic("Operação malformada ... (iniciando com operador?)")
 		}
 
 		operacao, existe := operacoes[t.valor.(string)]
 		if !existe {
-			panic("operador desconhecido")
+			panic("Operador desconhecido ... (" + t.valor.(string) + ")")
 		}
 		operacao()
 	}
 
-	if len(stack) < 1 {
-		panic("operacao malformada")
+	if len(stack) != 1 {
+		panic("Operação malformada ... (" + fmt.Sprintf("resulta em %v valores)", len(stack)))
 	}
 	if stack[0].tipo == token_nome {
 		stack[0] = get_ambiente(stack[0].valor.(string))

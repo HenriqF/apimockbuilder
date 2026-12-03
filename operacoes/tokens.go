@@ -3,6 +3,7 @@ package ops
 import (
 	"errors"
 	"strconv"
+	"strings"
 	"unicode"
 )
 
@@ -90,17 +91,17 @@ func get_token_tipo(input rune) token_tipo {
 }
 
 // para ler os tokens de tipo numero ou nome. considera o ponto como parte do token
-func ler_continuo(tipo token_tipo) (token, error) {
-	valor := ""
+func ler_continuo(tipo token_tipo) token {
+	var valor strings.Builder
 	for ; input_index < len_string_input; input_index++ {
 		token_tipo := get_token_tipo(rune(string_input[input_index]))
 		if token_tipo != tipo && token_tipo != token_ponto {
 			break
 		}
-		valor += string(string_input[input_index])
+		valor.WriteString(string(string_input[input_index]))
 	}
 	input_index--
-	return token{valor, tipo}, nil
+	return token{valor.String(), tipo}
 }
 
 func ler_string(delim rune) (token, error) {
@@ -114,10 +115,10 @@ func ler_string(delim rune) (token, error) {
 		valor += string(string_input[input_index])
 	}
 	if input_index >= len_string_input {
-		return token{}, errors.New("string nao terminada")
+		return token{}, errors.New("String nao terminada")
 	}
 	if rune(string_input[input_index]) != delim {
-		return token{}, errors.New("string nao terminada")
+		return token{}, errors.New("String nao terminada")
 	}
 	return token{valor, token_string}, nil
 }
@@ -145,21 +146,15 @@ func get_tokens(input string) ([]token, error) {
 
 		switch token_tipo {
 		case token_numero:
-			novo, err := ler_continuo(token_tipo)
-			if err != nil {
-				return nil, err
-			}
+			novo := ler_continuo(token_tipo)
 			valor, err := strconv.ParseFloat(novo.valor.(string), 64)
 			if err != nil {
-				return nil, err
+				return nil, errors.New("Falha ao interpretar o número: '" + novo.valor.(string) + "'")
 			}
 			novo.valor = valor
 			tokens = append(tokens, novo)
 		case token_nome:
-			novo, err := ler_continuo(token_tipo)
-			if err != nil {
-				return nil, err
-			}
+			novo := ler_continuo(token_tipo)
 			if is_string_operator(novo.valor.(string)) {
 				novo.tipo = token_op
 			}
@@ -233,7 +228,7 @@ func ordenar_tokens(input []token) ([]token, error) {
 		if token.valor == ")" {
 			for {
 				if len(stack) == 0 {
-					return final, errors.New("parenteses desbalanceados")
+					return final, errors.New("Parenteses desbalanceados")
 				}
 
 				if stack[len(stack)-1].valor == "(" {
@@ -272,7 +267,7 @@ func ordenar_tokens(input []token) ([]token, error) {
 		}
 
 		if stack[len(stack)-1].valor == "(" {
-			return final, errors.New("parenteses desbalanceados")
+			return final, errors.New("Parenteses desbalanceados")
 		}
 
 		final = append(final, stack[len(stack)-1])
@@ -285,17 +280,17 @@ func ordenar_tokens(input []token) ([]token, error) {
 
 func preparar_operacao(input string) ([]token, error) {
 	if input == "" {
-		return nil, errors.New("operacao vazia")
+		return nil, errors.New("Operação vazia...")
 	}
 
 	toks, err := get_tokens(input)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("Expressão: '" + input + "' criou um erro: " + err.Error())
 	}
 
 	toks, err = ordenar_tokens(toks)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("Expressão: '" + input + "' criou um erro: " + err.Error())
 	}
 
 	return toks, nil

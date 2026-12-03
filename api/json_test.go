@@ -30,9 +30,9 @@ func Test_leitura_escrita_ambiente(t *testing.T) {
 		ambiente := make(map[string]ops.Valor)
 		ambiente["numero"] = ops.Novo_valor_numero(caso.entrada)
 
-		ambiente_r, _, err := Executar_regras(operacao, ambiente)
-		if err != nil {
-			t.Errorf("%v", err)
+		ambiente_r, res := Executar_regras(operacao, ambiente)
+		if res.Status == 500 {
+			t.Errorf("%v", res.Corpo)
 		}
 
 		valor, ok := ambiente_r["numero"]
@@ -61,9 +61,9 @@ func Test_operacao_acaba_quando_encontra_acao_resposta(t *testing.T) {
 		ambiente := make(map[string]ops.Valor)
 		ambiente["numero"] = ops.Novo_valor_numero(caso)
 
-		ambiente_r, _, err := Executar_regras(operacao, ambiente)
-		if err != nil {
-			t.Errorf("%v", err)
+		ambiente_r, res := Executar_regras(operacao, ambiente)
+		if res.Status == 500 {
+			t.Errorf("%v", res.Corpo)
 		}
 
 		valor, ok := ambiente_r["numero"]
@@ -84,10 +84,9 @@ func Test_interpretacao_de_status_simples_em_acao_resposta_funciona(t *testing.T
 	]`
 
 	ambiente := make(map[string]ops.Valor)
-	_, resposta, err := Executar_regras(operacao, ambiente)
-
-	if err != nil {
-		t.Errorf("%v", err)
+	_, resposta := Executar_regras(operacao, ambiente)
+	if resposta.Status == 500 {
+		t.Errorf("%v", resposta.Corpo)
 	}
 
 	valor := resposta.Status
@@ -108,14 +107,10 @@ func Test_interpretacao_de_status_em_acao_resposta_funciona(t *testing.T) {
 		ambiente := make(map[string]ops.Valor)
 		ambiente["numero"] = ops.Novo_valor_numero(caso)
 
-		_, resposta, err := Executar_regras(operacao, ambiente)
-		if err != nil {
-			t.Errorf("%v", err)
-		}
-
-		valor := resposta.Status
-		if valor != caso {
-			t.Errorf("Valor errado retornado: %v, esperado: %v", valor, caso)
+		_, resposta := Executar_regras(operacao, ambiente)
+		if resposta.Status != caso {
+			t.Errorf("%v", resposta.Corpo)
+			t.Errorf("Valor errado retornado: %v, esperado: %v... %v", resposta.Status, caso, resposta.Corpo)
 		}
 	}
 }
@@ -147,9 +142,9 @@ func Test_interpretacao_de_headers_em_acao_resposta_funciona(t *testing.T) {
 		ambiente["numero"] = ops.Novo_valor_numero(float64(caso.numero))
 		ambiente["palavra"] = ops.Novo_valor_string(string(caso.palavra))
 
-		_, resposta, err := Executar_regras(operacao, ambiente)
-		if err != nil {
-			t.Errorf("%v", err)
+		_, resposta := Executar_regras(operacao, ambiente)
+		if resposta.Status == 500 {
+			t.Errorf("%v", resposta.Corpo)
 		}
 
 		valor, existe := resposta.Headers[string(caso.p_esperado)]
@@ -179,9 +174,10 @@ func Test_interpretacao_de_body_simples_mapa_em_acao_resposta_funciona(t *testin
 	]`
 
 	ambiente := make(map[string]ops.Valor)
-	_, resposta, err := Executar_regras(operacao, ambiente)
-	if err != nil {
-		t.Errorf("%v", err)
+
+	_, resposta := Executar_regras(operacao, ambiente)
+	if resposta.Status == 500 {
+		t.Errorf("%v", resposta.Corpo)
 	}
 
 	mapa, ok := resposta.Corpo.(map[string]any)
@@ -207,9 +203,10 @@ func Test_interpretacao_de_body_simples_string_em_acao_resposta_funciona(t *test
 	]`
 
 	ambiente := make(map[string]ops.Valor)
-	_, resposta, err := Executar_regras(operacao, ambiente)
-	if err != nil {
-		t.Errorf("%v", err)
+
+	_, resposta := Executar_regras(operacao, ambiente)
+	if resposta.Status == 500 {
+		t.Errorf("%v", resposta.Corpo)
 	}
 
 	corpo, ok := resposta.Corpo.(string)
@@ -249,9 +246,9 @@ func Test_interpretacao_de_body_em_acao_resposta_funciona(t *testing.T) {
 		ambiente["numero"] = ops.Novo_valor_numero(float64(caso.numero))
 		ambiente["palavra"] = ops.Novo_valor_string(string(caso.palavra))
 
-		_, resposta, err := Executar_regras(operacao, ambiente)
-		if err != nil {
-			t.Errorf("%v", err)
+		_, resposta := Executar_regras(operacao, ambiente)
+		if resposta.Status == 500 {
+			t.Errorf("%v", resposta.Corpo)
 		}
 
 		mapa, ok := resposta.Corpo.(map[string]any)
