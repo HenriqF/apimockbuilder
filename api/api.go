@@ -122,17 +122,17 @@ func config_debug(eng *gin.Engine) {
 
 func config_logs(eng *gin.Engine) {
 	eng.GET("/health", func(c *gin.Context) {
+		metricas_registrar("/health")
 		c.JSON(http.StatusOK, gin.H{
 			"status": "tudo ok",
 			"versao": versao,
 		})
 	})
-	metricas_registrar("/health")
 
 	eng.GET("/metricas", func(c *gin.Context) {
 		c.JSON(http.StatusOK, metricas)
 	})
-	metricas_registrar("/metricas")
+	//metricas_registrar("/metricas")
 }
 
 func config_projetos(eng *gin.Engine) {
@@ -216,7 +216,7 @@ func medidor_metricas() gin.HandlerFunc {
 	var mutex_medidor_metricas sync.Mutex
 
 	return gin.LoggerWithFormatter(func(c gin.LogFormatterParams) string {
-		duracao := c.Latency.Nanoseconds()
+		duracao := c.Latency.Microseconds()
 		status := c.StatusCode
 		endpoint := strings.Split(c.Path, "?")[0]
 
@@ -265,6 +265,10 @@ func Start(appv string) {
 	versao = appv
 	eng := gin.Default()
 	eng.Use(medidor_metricas())
+	eng.Use(func(c *gin.Context) {
+		c.Header("Access-Control-Allow-Origin", "*")
+		c.Next()
+	})
 
 	config_debug(eng)
 	config_logs(eng)

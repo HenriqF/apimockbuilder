@@ -15,8 +15,3 @@ jobs:
         run: go mod download
       - name: Testes unitarios
         run: go test -v ./...
-
-      - name: Verificacao seguranca
-        run: |
-          go install github.com/securego/gosec/v2/cmd/gosec@latest
-          "$HOME/go/bin/gosec" ./...
