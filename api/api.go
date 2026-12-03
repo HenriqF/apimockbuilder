@@ -5,12 +5,29 @@ import (
 	"apimockbuilder/projetos"
 	"fmt"
 	"net/http"
+	"strconv"
+	"strings"
+	"sync"
 
 	"github.com/bytedance/gopkg/util/logger"
 	"github.com/gin-gonic/gin"
 )
 
 var versao string = "?"
+
+type metrica struct {
+	Vida_requests       int
+	Vida_tempo          int64
+	Vida_max_tempo      int64
+	Vida_codigos_status map[string]int
+
+	TemposDeResposta []int64
+	CodigosStatus    []int
+	Metodos          []string
+}
+
+var metricas = make(map[string]metrica)
+var metricas_recente_qtd = 25
 
 func get_corpo_string(c *gin.Context) string {
 	corpo_bytes, err := c.GetRawData()
@@ -67,7 +84,6 @@ func responder(resposta Resposta, c *gin.Context) {
 	}
 
 	c.JSON(int(resposta.Status), resposta.Corpo)
-
 }
 
 //----
@@ -79,6 +95,8 @@ func config_debug(eng *gin.Engine) {
 		parametro := c.Query("info")
 		header := c.GetHeader("Content-Type")
 		corpo := get_corpo_string(c)
+
+		metricas_registrar(c.Request.URL.Path)
 
 		c.Header("Date", "laura")
 		c.JSON(200, gin.H{
@@ -95,33 +113,41 @@ func config_debug(eng *gin.Engine) {
 		ambiente := make(map[string]ops.Valor)
 		ambiente = injetar_variaveis_ambiente(c, ambiente)
 
+		metricas_registrar(c.Request.URL.Path)
+
 		_, resposta := Executar_regras(corpo, ambiente)
 		responder(resposta, c)
-
-		fmt.Println("COISAS")
 	})
 }
 
-func config_triviais(eng *gin.Engine) {
-	eng.GET("/lista", func(c *gin.Context) {
-		c.JSON(http.StatusOK, projetos.Lista_projetos())
-	})
-
+func config_logs(eng *gin.Engine) {
 	eng.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{
 			"status": "tudo ok",
 			"versao": versao,
 		})
 	})
+	metricas_registrar("/health")
+
+	eng.GET("/metricas", func(c *gin.Context) {
+		c.JSON(http.StatusOK, metricas)
+	})
+	metricas_registrar("/metricas")
 }
 
 func config_projetos(eng *gin.Engine) {
+	eng.GET("/lista", func(c *gin.Context) {
+		metricas_registrar("/lista")
+		c.JSON(http.StatusOK, projetos.Lista_projetos())
+	})
+
 	//criar projeto
 	eng.POST("/projeto/:projeto", func(c *gin.Context) {
+		metricas_registrar(c.Request.URL.Path)
 		nome_projeto := c.Param("projeto")
 
 		if projetos.Novo_projeto(nome_projeto) != nil {
-			c.String(http.StatusOK, "Projeto já existe!")
+			c.String(http.StatusConflict, "Projeto já existe!")
 			return
 		}
 
@@ -130,6 +156,7 @@ func config_projetos(eng *gin.Engine) {
 
 	//criar e atualizar endpoint no projeto
 	eng.Any("/config/:projeto/*endpoint", func(c *gin.Context) {
+		metricas_registrar(c.Request.URL.Path)
 		if c.Request.Method != "POST" && c.Request.Method != "PUT" {
 			c.String(http.StatusMethodNotAllowed, "método sem suporte")
 			return
@@ -161,17 +188,17 @@ func config_projetos(eng *gin.Engine) {
 		} else {
 			c.String(http.StatusOK, "endpoint atualizado.")
 		}
-
 	})
 
 	//acessar endpoint do projeto
 	eng.Any("/live/:projeto/*endpoint", func(c *gin.Context) {
+		metricas_registrar(c.Request.URL.Path)
 		projeto := c.Param("projeto")
 		endpoint := c.Param("endpoint")
 
 		regras, err := projetos.Get_projeto_endpoint(projeto, endpoint)
 		if err != nil {
-			c.String(http.StatusOK, err.Error())
+			c.String(http.StatusNotFound, err.Error())
 			return
 		}
 
@@ -180,19 +207,71 @@ func config_projetos(eng *gin.Engine) {
 
 		_, resposta := Executar_regras(regras, ambiente)
 		responder(resposta, c)
-
 		//no futuro, listar endpoints disponiveis do projeto.
 		//c.String(http.StatusOK, "projeto funcionando: [ "+endpoint+" ]")
 	})
 }
 
+func medidor_metricas() gin.HandlerFunc {
+	var mutex_medidor_metricas sync.Mutex
+
+	return gin.LoggerWithFormatter(func(c gin.LogFormatterParams) string {
+		duracao := c.Latency.Nanoseconds()
+		status := c.StatusCode
+		endpoint := strings.Split(c.Path, "?")[0]
+
+		mutex_medidor_metricas.Lock()
+		defer mutex_medidor_metricas.Unlock()
+
+		fmt.Println(endpoint)
+		if _, existe := metricas[endpoint]; !existe {
+			return ""
+		}
+		dados := metricas[endpoint]
+
+		dados.Vida_requests += 1
+
+		if len(dados.TemposDeResposta) >= metricas_recente_qtd {
+			dados.TemposDeResposta = dados.TemposDeResposta[1:]
+			dados.CodigosStatus = dados.CodigosStatus[1:]
+			dados.Metodos = dados.Metodos[1:]
+		}
+		dados.TemposDeResposta = append(dados.TemposDeResposta, duracao)
+		dados.Vida_tempo += duracao
+
+		dados.CodigosStatus = append(dados.CodigosStatus, status)
+		dados.Metodos = append(dados.Metodos, c.Method)
+
+		if _, existe := dados.Vida_codigos_status[strconv.Itoa(status)]; !existe {
+			dados.Vida_codigos_status[strconv.Itoa(status)] = 1
+		} else {
+			dados.Vida_codigos_status[strconv.Itoa(status)] += 1
+		}
+
+		dados.Vida_max_tempo = max(dados.Vida_max_tempo, duracao)
+
+		metricas[endpoint] = dados
+		return ""
+	})
+}
+
+func metricas_registrar(path string) {
+	if _, existe := metricas[path]; !existe {
+		metricas[path] = metrica{0, 0, 0, make(map[string]int), []int64{}, []int{}, []string{}}
+	}
+}
+
 func Start(appv string) {
 	versao = appv
 	eng := gin.Default()
+	eng.Use(medidor_metricas())
 
 	config_debug(eng)
-	config_triviais(eng)
+	config_logs(eng)
 	config_projetos(eng)
 
-	eng.Run(":6767")
+	err := eng.Run(":6767")
+	if err != nil {
+		logger.Error("Erro iniciando API...", "erro", err)
+	}
 }
