@@ -2,10 +2,7 @@
 name: recreate
 
 on:
-  push:
-    branches: [feature/docker]
-# on:
-#   workflow_dispatch:
+  workflow_dispatch:
 
 permissions:
   packages: read
