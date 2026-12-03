@@ -1,4 +1,4 @@
-name: Go
+name: Testes unitarios
 on: [push]
 
 jobs:

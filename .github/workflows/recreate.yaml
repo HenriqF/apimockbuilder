@@ -1,0 +1,64 @@
+
+name: recreate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  packages: read
+
+concurrency:
+  group: apimockbuilder-recreate
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: login ghcr
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: RECREATE
+        shell: bash
+        run: |
+          NOME="apimockbuilder"
+          VELHO="apimockbuilder-velho"
+          IMAGEM="ghcr.io/henriqf/apimockbuilder:latest"
+
+          docker rm -f "$VELHO" 2>/dev/null || true
+          docker stop "$NOME" 2>/dev/null || true
+          docker rename "$NOME" "$VELHO" 2>/dev/null || true
+
+          if ! docker run -d --pull always --name "$NOME" --restart unless-stopped -p 7000:6767 "$IMAGEM"; then
+            echo "DEU RUIM INICIANDO NOVA VERSAO!!!"
+          else
+            for tentativa in {1..15}; do
+              if curl -fsS http://localhost:7000/health >/dev/null; then
+                echo "ENDPOINT HEALTH RESPONDEU!"
+                docker rm -f "$VELHO" 2>/dev/null || true
+                exit 0
+              fi
+              sleep 2
+            done
+
+            echo "ENDPOINT HEALTH NAO RESPONDE"
+            docker rm -f "$NOME" 2>/dev/null || true
+          fi
+
+
+          if docker container inspect "$VELHO" >/dev/null 2>&1; then
+            if docker rename "$VELHO" "$NOME" && docker start "$NOME"; then
+              echo "VERSAO ANTERIOR RESTAURADA"
+            else
+              echo "ERRO SUBINDO VERSAO ANTERIOR........"
+            fi
+          else
+            echo "ERRO: NÃO EXISTE VERSÃO ANTERIOR PARA RESTAURAR"
+          fi
+
+          exit 1

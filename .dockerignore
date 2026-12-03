@@ -1,0 +1,9 @@
+.gitignore
+*.md
+apimockbuilder.exe
+imaginar.bat
+lr
+
+.git/
+.vscode/
+recursos/

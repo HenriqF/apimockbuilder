@@ -2,32 +2,24 @@ package main
 
 import (
 	"apimockbuilder/api"
+	"log"
+	"os"
+	"path/filepath"
 )
 
+func get_ver() string{
+	exe, err := os.Executable()
+	if err != nil {
+		log.Fatal(err)
+	}
+	versao_b, err := os.ReadFile(filepath.Join(filepath.Dir(exe), ".versao"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return string(versao_b)
+}
+
 func main() {
-
-	api.Start()
-
-	// operacao := `[
-	// 	["resposta",
-	// 		{
-	// 			"status": "200",
-	// 			"headers": [
-	// 				["@ minusculo maiusculo 'resposta'", "@2+2"]
-	// 			],
-	// 			"body": {
-	// 				"teste": "coisa",
-	// 				"resposta": "sim!",
-	// 				"expressao": "@420*2"
-	// 			}
-	// 		}
-	// 	]
-	// ]`
-
-	// ambiente := make(map[string]ops.Valor)
-	// _, resposta, err := api.Executar_regras(operacao, ambiente)
-	// if err != nil {
-	// 	fmt.Println(err)
-	// }
-	// fmt.Println("\n\nresposta:", resposta)
+	api.Start(get_ver())
 }
