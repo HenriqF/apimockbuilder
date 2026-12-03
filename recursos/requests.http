@@ -1,34 +1,35 @@
 
 #criar o projeto
-POST http://localhost:6767/projeto/proj
+POST http://localhost:7000/projeto/proj
 ###
 
 #listar todos os projetos
-GET  http://localhost:6767/lista
+GET  http://localhost:7000/lista
 ### 
 
 
 #configurar um endpoint
-POST http://localhost:6767/config/proj/endpoint
+POST http://localhost:7000/config/proj/endpoint
 ###
 
 
 #atualizar um endpoint
-PUT http://localhost:6767/config/proj/endpoiint
+PUT http://localhost:7000/config/proj/endpoint
 
 [   
     ["resposta", {
         "body" : {
             "corpafsdasdffsdao" : "@req.corpo",
             "parfdasdsafadfsam" : "@req.params.coisa",
-            "heafasdfasdder": "@req.headers.Coisa"
+            "heafasdfasdder": "@req.headers.Coisa",
+            "coisa" : "@ req.headers.LOL == 0 "
         }
     }]
 ]
 ###
 
 #acessar o endpoint
-GET http://localhost:6767/live/proj/endpoint?coisa=parametro
+GET http://localhost:7000/live/proj/endpoint?coisa=parametro
 Coisa: lol
 
 eu aceito os termos
@@ -42,7 +43,7 @@ eu aceito os termos
 ###
 
 
-PUT http://localhost:6767/config/proj/endpoint
+PUT http://localhost:7000/config/proj/endpoint
 
 [   
     ["@resposta = 'metodo nao permitido!'"],
