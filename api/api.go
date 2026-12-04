@@ -3,7 +3,6 @@ package api
 import (
 	ops "apimockbuilder/operacoes"
 	"apimockbuilder/projetos"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -223,7 +222,6 @@ func medidor_metricas() gin.HandlerFunc {
 		mutex_medidor_metricas.Lock()
 		defer mutex_medidor_metricas.Unlock()
 
-		fmt.Println(endpoint)
 		if _, existe := metricas[endpoint]; !existe {
 			return ""
 		}
@@ -263,12 +261,20 @@ func metricas_registrar(path string) {
 
 func Start(appv string) {
 	versao = appv
-	eng := gin.Default()
+	gin.SetMode(gin.ReleaseMode)
+	eng := gin.New()
 	eng.Use(medidor_metricas())
 	eng.Use(func(c *gin.Context) {
 		c.Header("Access-Control-Allow-Origin", "*")
 		c.Next()
 	})
+	eng.Use(gin.LoggerWithConfig(gin.LoggerConfig{
+		SkipPaths: []string{
+			"/health",
+			"/metricas",
+		},
+	}))
+	eng.RedirectTrailingSlash = false
 
 	config_debug(eng)
 	config_logs(eng)

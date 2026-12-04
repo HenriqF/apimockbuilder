@@ -1,0 +1,29 @@
+.metricas-titulo{
+    display:flex;
+    gap: 25px;
+    background-color: gainsboro;
+    border-radius: 5px;
+    padding: 5px;
+}
+
+.metricas-graficos {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    gap: 25px;
+}
+
+.slide {
+    flex: 0 0 500px;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+    position: relative; 
+}
+
+canvas {
+    background-color: gainsboro;
+    width: 100% !important;
+    box-sizing: border-box;
+
+}

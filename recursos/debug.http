@@ -22,10 +22,10 @@ Content-Type: application/json
 
 ###
 
-GET http://localhost:6767/health/
+GET http://localhost:7000/health
 
 
 
 ###
 
-GET http://localhost:6767/metricas/
+GET http://localhost:6767/metricas

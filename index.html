@@ -4,12 +4,30 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>metricas...</title>
+    <link rel="stylesheet" href="css/styles.css">    
 </head>
 <body>
     <textarea id="server" placeholder="http://127.0.0.1:7000">http://127.0.0.1:7000</textarea>
     
     <p id="metricas"></p>
 
+    <div id="metricas-dashboard">
+        <div class="metricas-titulo">
+            <p id="titulo">Endpoint-X</p>
+            <button>Mostrar</button>
+        </div>
+        <div class="metricas-graficos">
+            <div class="slide">
+                <canvas id="myChart" style="width:100%;max-width:700px"></canvas>
+            </div>
+            <div class="slide">
+                <canvas id="myChart" style="width:100%;max-width:700px"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js"></script>
     <script src="javascript/index.js"></script>
 </body>
 </html>

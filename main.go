@@ -2,6 +2,7 @@ package main
 
 import (
 	"apimockbuilder/api"
+	"fmt"
 	"log"
 	"log/slog"
 	"os"
@@ -37,5 +38,6 @@ func main() {
 	// _, resposta := api.Executar_regras(operacao, ambiente)
 	// fmt.Println(resposta)
 
+	fmt.Println("RODANDO")
 	api.Start(get_ver())
 }

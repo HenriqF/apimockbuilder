@@ -1,4 +1,4 @@
-name: Testes unitarios + verificacao segurança
+name: Verificacao segurança
 on: [push]
 
 jobs:
