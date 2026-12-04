@@ -4,6 +4,7 @@ import (
 	ops "apimockbuilder/operacoes"
 	"apimockbuilder/projetos"
 	"net/http"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,9 +20,10 @@ type metrica struct {
 	Vida_tempo          int64
 	Vida_max_tempo      int64
 	Vida_codigos_status map[string]int
+	Vida_metodos        map[string]int
 
-	TemposDeResposta []int64
-	CodigosStatus    []int
+	Tempos_de_resposta []int64
+	Codigos_status    []int
 	Metodos          []string
 }
 
@@ -107,7 +109,7 @@ func config_debug(eng *gin.Engine) {
 		})
 	})
 
-	eng.Any("/resposta/", func(c *gin.Context) {
+	eng.Any("/resposta", func(c *gin.Context) {
 		corpo := get_corpo_string(c)
 		ambiente := make(map[string]ops.Valor)
 		ambiente = injetar_variaveis_ambiente(c, ambiente)
@@ -119,6 +121,10 @@ func config_debug(eng *gin.Engine) {
 	})
 }
 
+func bytes_para_megabytes(b uint64) float64 {
+	c := float64(b)
+	return c / (1024 * 1024)
+}
 func config_logs(eng *gin.Engine) {
 	eng.GET("/health", func(c *gin.Context) {
 		metricas_registrar("/health")
@@ -131,6 +137,14 @@ func config_logs(eng *gin.Engine) {
 	eng.GET("/metricas", func(c *gin.Context) {
 		c.JSON(http.StatusOK, metricas)
 	})
+	eng.GET("/uso", func(c *gin.Context) {
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		c.JSON(http.StatusOK, gin.H{
+			"HeapMB": bytes_para_megabytes(m.Alloc),
+		})
+	})
+
 	//metricas_registrar("/metricas")
 }
 
@@ -229,23 +243,18 @@ func medidor_metricas() gin.HandlerFunc {
 
 		dados.Vida_requests += 1
 
-		if len(dados.TemposDeResposta) >= metricas_recente_qtd {
-			dados.TemposDeResposta = dados.TemposDeResposta[1:]
-			dados.CodigosStatus = dados.CodigosStatus[1:]
+		if len(dados.Tempos_de_resposta) >= metricas_recente_qtd {
+			dados.Tempos_de_resposta = dados.Tempos_de_resposta[1:]
+			dados.Codigos_status = dados.Codigos_status[1:]
 			dados.Metodos = dados.Metodos[1:]
 		}
-		dados.TemposDeResposta = append(dados.TemposDeResposta, duracao)
+		dados.Tempos_de_resposta = append(dados.Tempos_de_resposta, duracao)
 		dados.Vida_tempo += duracao
 
-		dados.CodigosStatus = append(dados.CodigosStatus, status)
+		dados.Codigos_status = append(dados.Codigos_status, status)
 		dados.Metodos = append(dados.Metodos, c.Method)
-
-		if _, existe := dados.Vida_codigos_status[strconv.Itoa(status)]; !existe {
-			dados.Vida_codigos_status[strconv.Itoa(status)] = 1
-		} else {
-			dados.Vida_codigos_status[strconv.Itoa(status)] += 1
-		}
-
+		dados.Vida_metodos[c.Request.Method]++
+		dados.Vida_codigos_status[strconv.Itoa(status)]++
 		dados.Vida_max_tempo = max(dados.Vida_max_tempo, duracao)
 
 		metricas[endpoint] = dados
@@ -255,7 +264,7 @@ func medidor_metricas() gin.HandlerFunc {
 
 func metricas_registrar(path string) {
 	if _, existe := metricas[path]; !existe {
-		metricas[path] = metrica{0, 0, 0, make(map[string]int), []int64{}, []int{}, []string{}}
+		metricas[path] = metrica{0, 0, 0, make(map[string]int), make(map[string]int), []int64{}, []int{}, []string{}}
 	}
 }
 
@@ -272,6 +281,7 @@ func Start(appv string) {
 		SkipPaths: []string{
 			"/health",
 			"/metricas",
+			"/uso",
 		},
 	}))
 	eng.RedirectTrailingSlash = false

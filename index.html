@@ -10,24 +10,42 @@
     <textarea id="server" placeholder="http://127.0.0.1:7000">http://127.0.0.1:7000</textarea>
     
     <p id="metricas"></p>
+    <br>
+    <p id="uso"></p>
 
-    <div id="metricas-dashboard">
-        <div class="metricas-titulo">
-            <p id="titulo">Endpoint-X</p>
-            <button>Mostrar</button>
-        </div>
-        <div class="metricas-graficos">
-            <div class="slide">
-                <canvas id="myChart" style="width:100%;max-width:700px"></canvas>
-            </div>
-            <div class="slide">
-                <canvas id="myChart" style="width:100%;max-width:700px"></canvas>
-            </div>
-        </div>
+    <div id="metricas-endpoint-dashboard">
 
     </div>
 
+
+
+
+    <template id="template-deshiboardi">
+        <div class="metricas-dashboard">
+            <div class="metricas-titulo">
+                <p id="titulo">Endpoint-X</p>
+                <button id="mostrar">Mostrar</button>
+            </div>
+            <div class="metricas-graficos" style="display: flex;">
+                <div class="slide">
+                    <canvas class="grafico-latencia" style="width:100%;max-width:1000px"></canvas>
+                </div>
+                <div class="slide">
+                    <canvas class="grafico-metodo" style="width:100%;max-width:1000px"></canvas>
+                </div>
+                <div class="slide">
+                    <canvas class="grafico-status" style="width:100%;max-width:1000px"></canvas>
+                </div>
+                <div class="slide">
+                    <p class="info-extras"></p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@0.7.0"></script>
     <script src="javascript/index.js"></script>
 </body>
 </html>
