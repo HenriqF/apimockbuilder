@@ -1,11 +1,21 @@
 const server_input = document.getElementById("server")
-const uso_p = document.getElementById("uso")
 
 const metricas_endpoint_dashboard = document.getElementById("metricas-endpoint-dashboard")
 const template_endpoint = document.getElementById("template-deshiboardi")
 
+const mem_alloc_mb = document.getElementById("alloc-mb")
+const mem_alloc_b = document.getElementById("alloc-b")
+
+const mem_alloc_mb_vida = document.getElementById("alloc-mb-vida")
+const mem_alloc_b_vida = document.getElementById("alloc-b-vida")
+
+const ciclos_gc = document.getElementById("ciclos-gc")
+const alvo_gc_mb = document.getElementById("alvo-gc-mb")
 
 var metricas_endpoints
+var metricas_uso
+
+
 
 
 const graficos_endpoints = []
@@ -74,7 +84,7 @@ async function criar_graficos_endpoints(id, endpoint){
         data: {
             labels: [],
             datasets: [{
-                label: "Total de métodos",
+                label: "Status",
                 backgroundColor: "#bea608",
                 borderColor: "#00000000",
                 data: [],
@@ -116,7 +126,7 @@ async function atualizar_graficos_endpoints(){
         latencia.data.labels = dados["Tempos_de_resposta"]
         latencia.data.datasets[0].data = dados["Tempos_de_resposta"]
         latencia.update()
-        info_extra.innerHTML = `Resposta mais lenta: ${dados["Vida_max_tempo"]}ms <br> Tempo total: ${dados["Vida_tempo"]}ms <br> Requisições: ${dados["Vida_requests"]}`
+        info_extra.innerHTML = `Resposta mais lenta: ${dados["Vida_max_tempo"]}ms (${Math.round(dados["Vida_tempo"] / dados["Vida_requests"])}ms)média <br> Tempo total: ${dados["Vida_tempo"]}ms <br> Requisições: ${dados["Vida_requests"]}`
 
         metodos.data.labels = Object.keys(dados["Vida_metodos"])
         metodos.data.datasets[0].data = Object.values(dados["Vida_metodos"])
@@ -164,6 +174,18 @@ async function processar_metricas_endpoints(){
     atualizar_graficos_endpoints()
 }
 
+async function atualizar_cads_uso(){
+    mem_alloc_mb.innerHTML = `${metricas_uso["Heap"] / (1024*1024)} Mb`
+    mem_alloc_b.innerHTML = `(${metricas_uso["Heap"]} bytes)`
+
+    mem_alloc_mb_vida.innerHTML = `${metricas_uso["Heap_vida"] / (1024*1024)} Mb`
+    mem_alloc_b_vida.innerHTML = `(${metricas_uso["Heap_vida"]} bytes)`
+
+    ciclos_gc.innerHTML = `${metricas_uso["Ciclos_lixeiro"]} ciclos`
+    alvo_gc_mb.innerHTML = `Alvo: <= ${metricas_uso["Alvo_lixeiro"] / (1024*1024)} Mb `
+}
+
+
 async function buscar_dados(){
     try{    
         const resposta = await fetch(`${server_input.value}/metricas`);
@@ -182,12 +204,41 @@ async function buscar_dados(){
             throw new Error(resposta.status);
         }
         const dados = await resposta.json();
-        uso_p.textContent = JSON.stringify(dados, null, 2);
         metricas_uso = dados
+        atualizar_cads_uso()
     } catch (e) {
         console.log(e)
     }
 
     processar_metricas_endpoints()
 }
-setInterval(buscar_dados, 80);
+
+var buscar = true
+var intervalo = 250
+
+async function loop() {
+    if (buscar) await buscar_dados()
+    setTimeout(loop, intervalo)
+}
+loop()
+
+
+var kp = {};
+window.addEventListener("keydown", (e) => {
+    kp[e.key] = true;
+    console.log(kp, intervalo)
+
+    if(kp["p"]){
+        buscar = !buscar
+    }
+    if(kp["ArrowRight"]){
+        intervalo+= 10;
+    }
+    if(kp["ArrowLeft"]){
+        intervalo > 50? intervalo-= 10 : intervalo;
+    }
+
+});
+window.addEventListener("keyup", (e) => {
+    kp[e.key] = false;
+});

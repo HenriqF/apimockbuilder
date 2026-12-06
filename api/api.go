@@ -23,8 +23,8 @@ type metrica struct {
 	Vida_metodos        map[string]int
 
 	Tempos_de_resposta []int64
-	Codigos_status    []int
-	Metodos          []string
+	Codigos_status     []int
+	Metodos            []string
 }
 
 var metricas = make(map[string]metrica)
@@ -121,10 +121,6 @@ func config_debug(eng *gin.Engine) {
 	})
 }
 
-func bytes_para_megabytes(b uint64) float64 {
-	c := float64(b)
-	return c / (1024 * 1024)
-}
 func config_logs(eng *gin.Engine) {
 	eng.GET("/health", func(c *gin.Context) {
 		metricas_registrar("/health")
@@ -140,8 +136,12 @@ func config_logs(eng *gin.Engine) {
 	eng.GET("/uso", func(c *gin.Context) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
+
 		c.JSON(http.StatusOK, gin.H{
-			"HeapMB": bytes_para_megabytes(m.Alloc),
+			"Heap":           m.Alloc,
+			"Heap_vida":      m.TotalAlloc,
+			"Ciclos_lixeiro": m.NumGC,
+			"Alvo_lixeiro":   m.NextGC,
 		})
 	})
 
@@ -205,7 +205,6 @@ func config_projetos(eng *gin.Engine) {
 
 	//acessar endpoint do projeto
 	eng.Any("/live/:projeto/*endpoint", func(c *gin.Context) {
-		metricas_registrar(c.Request.URL.Path)
 		projeto := c.Param("projeto")
 		endpoint := c.Param("endpoint")
 
@@ -214,6 +213,7 @@ func config_projetos(eng *gin.Engine) {
 			c.String(http.StatusNotFound, err.Error())
 			return
 		}
+		metricas_registrar(c.Request.URL.Path)
 
 		ambiente := make(map[string]ops.Valor)
 		ambiente = injetar_variaveis_ambiente(c, ambiente)

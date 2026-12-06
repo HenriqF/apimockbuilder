@@ -1,5 +1,5 @@
 
-GET http://localhost:6767/resposta
+GET http://localhost:7000/resposta
 Content-Type: application/json
 
 [
@@ -19,10 +19,14 @@ Content-Type: application/json
     }]
 ]
 
+###
+
+GET http://localhost:6767/live/proj/endpoint
 
 ###
 
 GET http://localhost:6767/health
+
 
 
 
