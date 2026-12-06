@@ -1,0 +1,73 @@
+
+#criar o projeto
+POST http://localhost:6767/projeto/proj
+###
+
+#listar todos os projetos
+GET  http://localhost:7000/lista
+### 
+
+
+#configurar um endpoint
+POST http://localhost:6767/config/proj/endpoint
+###
+
+
+#atualizar um endpoint
+PUT http://localhost:6767/config/proj/endpoint
+
+[
+    ["@req.metodo != 'GET'", {
+        "s": [["resposta", {"status":"405"}]]
+    }],
+
+    ["@resposta = 'vai se lascar entao'"],
+    ["@status = 403"],
+
+    ["@minusculo req.params.termos", {
+        "aceito": [
+            ["@resposta = 'legal voce é legal e incrivel'"],
+            ["@status = 200"]
+        ]
+    }],
+
+    ["resposta", {
+        "status": "@status",
+        "body"  : "@resposta"
+    }]
+]
+
+###
+
+#acessar o endpoint
+GET http://localhost:7000/live/proj/endpoint?termos=aceito
+
+
+
+
+
+
+
+###
+
+
+PUT http://localhost:7000/config/proj/endpoint
+
+[   
+    ["@resposta = 'metodo nao permitido!'"],
+    ["@req.metodo", {
+        "GET" : [
+            ["@resposta = 'se fode!'"]
+        ],
+        "POST" : [
+            ["@resposta = 'se fode MAIS AINDA!'"]
+        ]
+    }],
+    ["resposta", {
+        "status" : "200",
+        "headers" : [
+            ["Content-Type", "text/plain; charset=utf-8"]
+        ],
+        "body" : "@maiusculo resposta"
+    }]
+]

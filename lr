@@ -1,7 +1,18 @@
+[build]
+    run: go build .
+    end
+
 [test]
+    time_start: nome
+    run: go test ./...
+    time_end: nome
+    end
+
+[run]
     run: go run .
     end
 
 [main]
-    goto: test
+    goto: build
+    run: .\apimockbuilder
     end

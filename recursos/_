@@ -1,0 +1,48 @@
+
+    Variaveis:
+        req.metodo          (GET / POST / PUT / DELETE / PATCH)
+        req.params.<nome>   (/busca?q=ola), <nome> = q
+        req.header.<header> (Content-Type: ....),req.header.Content-Type
+        req.corpo           (corpo da requisicao)
+
+    
+
+    Operadores:
+
+        2 + 3               | 5
+        "alpha" + " beta"   | "alpha beta"
+
+        5 - 2               | 3
+
+        2 * 3               | 6
+        "coisa" * 2         | "coisacoisa"
+
+        6 / 2               | 3
+
+        -5                  | -5
+
+        x = 10              | declara x como sendo 10, resulta em 10
+
+
+        2 == 2              | 1
+        2 == 3              | 0
+        2 == "coisa"        | 0
+
+        2 != 3              | 1
+        2 != 2              | 0
+        2 != "coisa"        | 1
+
+        3 > 2               | 1
+        2 < 3               | 1
+        3 >= 3              | 1
+        2 <= 3              | 1
+
+
+        minusculo "COISA"               | "coisa"
+        maiusculo "coisa"               | "COISA"
+        corte "  coisa  "               | "coisa"
+
+        "coisa" contem "isa"            | 1
+        "alpha" inicia "alpha beta"     | 1
+        "beta" finaliza "alpha beta"    | 1
+        

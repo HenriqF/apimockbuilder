@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>metricas...</title>
+    <link rel="stylesheet" href="css/styles.css">    
+</head>
+<body>
+    <p>Servidor:</p> 
+    <textarea id="server" placeholder="http://127.0.0.1:7000">http://127.0.0.1:7000</textarea>
+    <p> APERTE P PARA PAUSAR / RETOMAR </p>
+
+    <br><br><br>
+
+    <div class="metricas-dashboard">
+        <div class="metricas-titulo">
+            <p id="titulo">Estatisticas</p>
+        </div>
+        <div class="metricas-graficos">
+            <div class="slideb">
+                <div class="cartao">
+                    <h2>Memória alocada:</h2>
+                    <p id="alloc-mb">alloc-mb</p>
+                    <p id="alloc-b">alloc-b</p>
+                </div>
+            </div>
+            <div class="slideb">
+                <div class="cartao">
+                    <h2>Memória alocada (VIDA):</h2>
+                    <p id="alloc-mb-vida">alloc-mb-vida</p>
+                    <p id="alloc-b-vida">alloc-b-vida</p>
+                </div>
+            </div>
+            <div class="slideb">
+                <div class="cartao">
+                    <h2>Garbage collector:</h2>
+                    <p id="ciclos-gc">ciclos-gc</p>
+                    <p id="alvo-gc-mb">alvo-gc-mb</p>
+                    <!-- <p id="alvo-gc-mb">alvo-gc-b</p> -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <br><br>
+    <hr>
+    <br><br>
+
+
+    <div id="metricas-endpoint-dashboard">
+
+    </div>
+    <template id="template-deshiboardi">
+        <div class="metricas-dashboard">
+            <div class="metricas-titulo">
+                <p id="titulo">Endpoint-X</p>
+                <button id="mostrar">Mostrar</button>
+            </div>
+            <div class="metricas-graficos" style="display: none;">
+                <div class="slide">
+                    <canvas class="grafico-latencia" style="width:100%;max-width:1000px"></canvas>
+                </div>
+                <div class="slide">
+                    <canvas class="grafico-metodo" style="width:100%;max-width:1000px"></canvas>
+                </div>
+                <div class="slide">
+                    <canvas class="grafico-status" style="width:100%;max-width:1000px"></canvas>
+                </div>
+                <div class="slide">
+                    <p class="info-extras"></p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@0.7.0"></script>
+    <script src="javascript/index.js"></script>
+</body>
+</html>

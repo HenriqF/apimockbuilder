@@ -1,0 +1,61 @@
+
+name: testar app e criar imagem docker
+
+on:
+  push:
+    branches: [feature/docker, main]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+      - name: Pegar dependencias
+        run: go get .
+      - name: Testes unitarios
+        run: go test -v ./...
+
+
+  docker:
+    needs: testes
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Pegar versao
+        id: version
+        run: |
+          VERSION=$(cat .versao)
+          echo "versao=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Coletar meu nome e reduzir ele a letras minusculas
+        id: nome
+        run: | 
+          NOME=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          echo "nomeminusculo=$NOME" >> "$GITHUB_OUTPUT"
+
+      - name: login ghcr
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir imagem e push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/${{ steps.nome.outputs.nomeminusculo }}/apimockbuilder:${{ steps.version.outputs.versao }}
+            ghcr.io/${{ steps.nome.outputs.nomeminusculo }}/apimockbuilder:latest

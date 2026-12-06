@@ -1,0 +1,14 @@
+.gitignore
+*.md
+apimockbuilder.exe
+imaginar.bat
+lr
+
+.github/
+.git/
+.vscode/
+recursos/
+
+
+javascript/
+index.html
