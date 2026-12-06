@@ -1,12 +1,12 @@
 
-GET http://localhost:6969/resposta/
+GET http://localhost:7000/resposta
 Content-Type: application/json
 
 [
     ["@nome = 'case'", {
         "case": [
             ["resposta", {
-                "status": "201",
+                "status": "200",
                 "headers": [
                     ["Set-Cookie", "cookie1"],
                     ["Set-Cookie", "cookie2"]
@@ -19,3 +19,17 @@ Content-Type: application/json
     }]
 ]
 
+###
+
+GET http://localhost:6767/live/proj/endpoint
+
+###
+
+GET http://localhost:6767/health
+
+
+
+
+###
+
+GET http://localhost:6767/metricas

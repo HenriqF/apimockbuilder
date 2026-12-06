@@ -1,6 +1,6 @@
 
 #criar o projeto
-POST http://localhost:7000/projeto/proj
+POST http://localhost:6767/projeto/proj
 ###
 
 #listar todos os projetos
@@ -9,30 +9,38 @@ GET  http://localhost:7000/lista
 
 
 #configurar um endpoint
-POST http://localhost:7000/config/proj/endpoint
+POST http://localhost:6767/config/proj/endpoint
 ###
 
 
 #atualizar um endpoint
-PUT http://localhost:7000/config/proj/endpoint
+PUT http://localhost:6767/config/proj/endpoint
 
-[   
+[
+    ["@req.metodo != 'GET'", {
+        "s": [["resposta", {"status":"405"}]]
+    }],
+
+    ["@resposta = 'vai se lascar entao'"],
+    ["@status = 403"],
+
+    ["@minusculo req.params.termos", {
+        "aceito": [
+            ["@resposta = 'legal voce é legal e incrivel'"],
+            ["@status = 200"]
+        ]
+    }],
+
     ["resposta", {
-        "body" : {
-            "corpafsdasdffsdao" : "@req.corpo",
-            "parfdasdsafadfsam" : "@req.params.coisa",
-            "heafasdfasdder": "@req.headers.Coisa",
-            "coisa" : "@ req.headers.LOL == 0 "
-        }
+        "status": "@status",
+        "body"  : "@resposta"
     }]
 ]
+
 ###
 
 #acessar o endpoint
-GET http://localhost:7000/live/proj/endpoint?coisa=parametro
-Coisa: lol
-
-eu aceito os termos
+GET http://localhost:7000/live/proj/endpoint?termos=aceito
 
 
 

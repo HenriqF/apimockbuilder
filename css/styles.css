@@ -1,0 +1,62 @@
+.metricas-titulo{
+    display:flex;
+    gap: 25px;
+    background-color: gainsboro;
+    border-radius: 5px;
+    padding: 5px;
+}
+
+textarea {
+    width: 200px;
+}
+
+.metricas-dashboard {
+    background-color: rgb(201, 201, 201);
+    border-radius: 5px;
+    padding: 5px;
+}
+
+.metricas-graficos {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    gap: 25px;
+}
+
+.metricas-uso {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+}
+
+.slide {
+    flex: 0 0 500px;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+    position: relative; 
+}
+
+
+.slideb {
+    flex: 0 0 0;
+    scroll-snap-align: start;
+    box-sizing: border-box;
+    position: relative; 
+}
+
+canvas {
+    background-color: gainsboro;
+    width: 100% !important;
+    box-sizing: border-box;
+
+}
+
+.cartao{
+    width: 30vh;
+    height: 15vh;
+    background: gainsboro;
+    border-radius: 5px;
+    padding: 5px;
+}
